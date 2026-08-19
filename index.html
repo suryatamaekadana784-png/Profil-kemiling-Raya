@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profil Kelurahan Kemiling Raya</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,560;9..144,680&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green-950:#0f2b1e;
+    --green-800:#1c4632;
+    --green-600:#2f6b4a;
+    --green-400:#2f8f78;
+    --paper:#ffffff;
+    --paper-dim:#eef5f0;
+    --accent:#3f9142;
+    --accent-soft:#8ed19a;
+    --ink:#12251b;
+    --line:rgba(15,43,30,0.14);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--paper); color:var(--ink); font-family:'Manrope',sans-serif; -webkit-font-smoothing:antialiased;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+
+  nav{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 32px;
+    background:rgba(15,43,30,0.94);
+    backdrop-filter:blur(6px);
+    color:var(--paper);
+    border-bottom:1px solid rgba(255,255,255,0.12);
+  }
+  .nav-mark{display:flex; align-items:center; gap:10px;}
+  .nav-mark svg{width:24px;height:24px;}
+  .nav-mark span{font-family:'Fraunces',serif; font-size:16px;}
+  .nav-links{display:flex; gap:26px; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase;}
+  .nav-links a{color:var(--paper); opacity:.75; text-decoration:none;}
+  .nav-links a:hover{opacity:1;}
+  @media (max-width:640px){.nav-links{display:none;}}
+
+  .hero{
+    position:relative; min-height:82vh;
+    background:radial-gradient(ellipse at 30% 0%, #1e5940 0%, var(--green-950) 55%, #08140e 100%);
+    color:var(--paper);
+    display:flex; flex-direction:column; justify-content:center;
+    padding:110px 32px 70px; overflow:hidden;
+  }
+  .hero .contours{position:absolute; inset:0; width:100%; height:100%;}
+  .eyebrow-row{position:relative; z-index:2; display:flex; align-items:center; gap:14px; font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent-soft); margin-bottom:24px;}
+  .eyebrow-row .dash{width:34px; height:1px; background:var(--accent-soft); opacity:.6;}
+  .hero h1{position:relative; z-index:2; font-family:'Fraunces',serif; font-weight:560; font-size:clamp(42px,8vw,96px); line-height:.98; letter-spacing:-.01em;}
+  .hero h1 em{font-style:italic; font-weight:400; color:var(--accent-soft);}
+  .hero-sub{position:relative; z-index:2; max-width:520px; margin-top:22px; font-size:16.5px; line-height:1.6; color:rgba(255,255,255,.78);}
+  .coord-strip{position:relative; z-index:2; margin-top:44px; display:flex; flex-wrap:wrap; border-top:1px solid rgba(255,255,255,.2); padding-top:16px; max-width:720px;}
+  .coord-item{padding-right:34px; margin-right:34px; border-right:1px solid rgba(255,255,255,.15);}
+  .coord-item:last-child{border-right:none;}
+  .coord-item .k{font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent-soft); opacity:.85;}
+  .coord-item .v{font-family:'JetBrains Mono',monospace; font-size:14px; margin-top:4px;}
+
+  .section{padding:88px 32px; max-width:1180px; margin:0 auto;}
+  .section-head{display:flex; align-items:baseline; gap:16px; margin-bottom:36px;}
+  .section-head .idx{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent); border:1px solid var(--line); border-radius:20px; padding:4px 12px;}
+  .section-head h2{font-family:'Fraunces',serif; font-weight:560; font-size:clamp(26px,4vw,38px);}
+
+  .narrative-grid{display:grid; grid-template-columns:1.1fr .9fr; gap:56px; align-items:start;}
+  @media (max-width:860px){.narrative-grid{grid-template-columns:1fr;}}
+  .narrative-grid p{font-size:16px; line-height:1.75; color:#1c3326; margin-bottom:16px;}
+  .fact-card{background:var(--green-950); color:var(--paper); padding:26px 24px; position:relative;}
+  .fact-card::before{content:""; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--accent) 0%, var(--green-400) 100%);}
+  .fact-card .fact-title{font-family:'JetBrains Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--accent-soft); margin-bottom:14px;}
+  .fact-row{display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.12); font-size:13.5px;}
+  .fact-row:last-child{border-bottom:none;}
+  .fact-row .fk{color:rgba(255,255,255,.6);}
+  .fact-row .fv{font-family:'JetBrains Mono',monospace; text-align:right;}
+
+  .facility-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:2px; background:var(--line); border:1px solid var(--line);}
+  @media (max-width:860px){.facility-grid{grid-template-columns:repeat(2,1fr);}}
+  .facility-card{background:var(--paper); padding:26px 20px; text-align:center;}
+  .facility-card:hover{background:var(--paper-dim);}
+  .facility-card .ic{width:34px; height:34px; margin:0 auto 14px; color:var(--green-600);}
+  .facility-card h4{font-family:'Fraunces',serif; font-size:15px; font-weight:600; margin-bottom:4px;}
+  .facility-card p{font-size:11px; color:#5c7a68;}
+
+  .rt-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:10px;}
+  @media (max-width:700px){.rt-grid{grid-template-columns:repeat(3,1fr);}}
+  .rt-chip{background:rgba(15,43,30,.05); border:1px solid var(--line); padding:14px 8px; text-align:center; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--green-800);}
+  .rt-chip.has-data{background:rgba(63,145,66,.12); border-color:rgba(63,145,66,.4); color:var(--green-950);}
+  .rt-chip .lk{display:block; font-size:9px; opacity:.6; margin-top:2px;}
+
+  .map-wrap{background:var(--green-950); padding:40px 32px 0;}
+  .map-head{max-width:1180px; margin:0 auto 30px; color:var(--paper);}
+  .map-head .section-head .idx{border-color:rgba(255,255,255,.25); color:var(--accent-soft);}
+  .map-head .section-head h2{color:var(--paper);}
+  .map-head p{max-width:560px; color:rgba(255,255,255,.7); font-size:14.5px; line-height:1.65; margin-top:8px;}
+  #map{max-width:1180px; margin:0 auto; height:520px; width:100%; border-top:1px solid rgba(255,255,255,.15);}
+  .map-legend{max-width:1180px; margin:0 auto; padding:20px 0 44px; display:flex; flex-wrap:wrap; gap:20px;}
+  .legend-item{display:flex; align-items:center; gap:8px; font-size:12px; color:rgba(255,255,255,.75);}
+  .legend-dot{width:10px; height:10px; border-radius:50%; display:inline-block;}
+
+  footer{background:var(--green-950); color:rgba(255,255,255,.55); padding:36px 32px; text-align:center; font-size:12px; border-top:1px solid rgba(255,255,255,.1);}
+  footer .credit-title{font-family:'JetBrains Mono',monospace; letter-spacing:.1em; text-transform:uppercase; font-size:10.5px; color:var(--accent-soft); margin-bottom:8px;}
+  footer .credit-body{max-width:520px; margin:0 auto 16px; line-height:1.6;}
+
+  .gallery-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+  @media (max-width:700px){.gallery-grid{grid-template-columns:repeat(2,1fr);}}
+  .gallery-item{position:relative; aspect-ratio:4/3; overflow:hidden; background:var(--paper-dim); border:1px solid var(--line);}
+  .gallery-item img{width:100%; height:100%; object-fit:cover; display:block; transition:transform .4s ease;}
+  .gallery-item:hover img{transform:scale(1.06);}
+  .gallery-item .cap{position:absolute; left:0; right:0; bottom:0; padding:10px 12px; background:linear-gradient(transparent, rgba(15,43,30,0.85)); color:var(--paper); font-size:12px; font-family:'JetBrains Mono',monospace;}
+
+  .leaflet-popup-content-wrapper{background:var(--paper); border-radius:2px;}
+  .leaflet-popup-content{font-family:'Manrope',sans-serif;}
+  .popup-title{font-family:'Fraunces',serif; font-weight:600; font-size:14px;}
+  .popup-sub{font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#2f6b4a; margin-top:2px;}
+  .popup-route{
+    display:inline-flex; align-items:center; gap:6px;
+    margin-top:10px; padding:7px 12px;
+    background:#0f2b1e; color:#ffffff; text-decoration:none;
+    font-family:'Manrope',sans-serif; font-weight:600; font-size:11.5px;
+    border-radius:3px;
+  }
+  .popup-route:hover{background:#1c4632;}
+  .popup-route svg{width:13px; height:13px;}
+
+  /* ---------- Gallery Modal ---------- */
+  .gmodal-overlay{
+    display:none; position:fixed; inset:0; z-index:200;
+    background:rgba(8,20,14,0.85);
+    backdrop-filter:blur(3px);
+    padding:24px; overflow-y:auto;
+  }
+  .gmodal-overlay.open{display:flex; align-items:flex-start; justify-content:center;}
+  .gmodal{
+    background:var(--paper); max-width:640px; width:100%;
+    margin-top:40px; position:relative;
+    border-top:3px solid var(--accent);
+  }
+  .gmodal-close{
+    position:absolute; top:14px; right:14px; z-index:2;
+    width:32px; height:32px; border-radius:50%;
+    background:var(--green-950); color:var(--paper);
+    display:flex; align-items:center; justify-content:center;
+    border:none; cursor:pointer; font-size:18px; line-height:1;
+  }
+  .gmodal-close:hover{background:var(--green-800);}
+  .gmodal-head{padding:26px 26px 4px;}
+  .gmodal-head .eyebrow{font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); margin-bottom:6px;}
+  .gmodal-head h3{font-family:'Fraunces',serif; font-size:24px; font-weight:600; color:var(--green-950);}
+  .gmodal-photos{padding:20px 26px 6px; display:grid; grid-template-columns:1fr; gap:10px;}
+  .gmodal-photos.multi{grid-template-columns:1fr 1fr;}
+  .gmodal-photo{aspect-ratio:4/3; background:var(--paper-dim); overflow:hidden; position:relative; border:1px solid var(--line);}
+  .gmodal-photo img{width:100%; height:100%; object-fit:cover; display:block;}
+  .gmodal-photo .ph-fallback{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:8px; color:#6f8a7a; font-family:'JetBrains Mono',monospace; font-size:10.5px; text-align:center; padding:10px;
+  }
+  .gmodal-photo .ph-fallback svg{width:26px; height:26px; opacity:.6;}
+  .gmodal-route-wrap{padding:10px 26px 28px;}
+  .gmodal-route{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; padding:14px; background:var(--green-950); color:var(--paper);
+    text-decoration:none; font-family:'Manrope',sans-serif; font-weight:700; font-size:13.5px;
+    border-radius:2px; letter-spacing:.02em;
+  }
+  .gmodal-route:hover{background:var(--green-800);}
+  .gmodal-route svg{width:16px; height:16px;}
+
+  .facility-card{cursor:pointer;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 20h18"/><path d="M5 20V10l7-6 7 6v10"/><path d="M10 20v-6h4v6"/></svg>
+    <span>Kemiling&nbsp;Raya</span>
+  </div>
+  <div class="nav-links">
+    <a href="#tentang">Tentang</a>
+    <a href="#fasilitas">Fasilitas</a>
+    <a href="#rt">Wilayah RT</a>
+    <a href="#galeri">Galeri</a>
+    <a href="#peta">Peta</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <svg class="contours" viewBox="0 0 1200 800" preserveAspectRatio="none">
+    <g fill="none" stroke="#3f9142" stroke-opacity="0.14" stroke-width="1">
+      <path d="M-50 650 Q 300 550 600 620 T 1250 560"/>
+      <path d="M-50 600 Q 320 500 600 570 T 1250 500"/>
+      <path d="M-50 550 Q 340 450 600 510 T 1250 440"/>
+      <path d="M-50 500 Q 360 400 600 450 T 1250 380"/>
+    </g>
+  </svg>
+  <div class="eyebrow-row"><span class="dash"></span>Program Kerja KKN Kelompok 116 · Kemiling Raya</div>
+  <h1>Profil<br><em>Kelurahan Kemiling Raya</em></h1>
+  <p class="hero-sub">Wilayah berbukit di bagian barat Kota Bandar Lampung, peralihan antara kawasan perkotaan dan wilayah penyangga — dipetakan untuk memudahkan warga dan pengunjung mengenal tiap sudutnya.</p>
+  <div class="coord-strip">
+    <div class="coord-item"><div class="k">Kecamatan</div><div class="v">Kemiling</div></div>
+    <div class="coord-item"><div class="k">Luas Wilayah</div><div class="v">145,5 Ha</div></div>
+    <div class="coord-item"><div class="k">Lingkungan / RT</div><div class="v">2 / 15</div></div>
+  </div>
+</header>
+
+<section class="section" id="tentang">
+  <div class="section-head"><span class="idx mono">01</span><h2>Tentang Kelurahan</h2></div>
+  <div class="narrative-grid">
+    <div>
+      <p>Kelurahan Kemiling Raya berada di wilayah Kecamatan Kemiling, Kota Bandar Lampung — terletak di bagian barat kota dengan kondisi topografi yang relatif berbukit dan lingkungan yang masih cukup asri. Letak geografis ini menjadikan Kemiling Raya sebagai wilayah peralihan antara kawasan perkotaan dan wilayah penyangga di sekitarnya.</p>
+      <p>Kehidupan warganya heterogen dengan mata pencaharian dari sektor perdagangan, jasa, wiraswasta, hingga pegawai negeri. Peta ini disusun sebagai bagian dari program kerja mahasiswa KKN, membantu mendokumentasikan sebaran wilayah RT serta fasilitas umum yang tersedia.</p>
+    </div>
+    <div class="fact-card">
+      <div class="fact-title">Data Wilayah</div>
+      <div class="fact-row"><span class="fk">Kecamatan</span><span class="fv">Kemiling</span></div>
+      <div class="fact-row"><span class="fk">Luas</span><span class="fv">145,5 Ha</span></div>
+      <div class="fact-row"><span class="fk">Lingkungan</span><span class="fv">2</span></div>
+      <div class="fact-row"><span class="fk">Rukun Tetangga</span><span class="fv">15 RT</span></div>
+      <div class="fact-row"><span class="fk">Batas Utara</span><span class="fv">Kemiling Permai</span></div>
+      <div class="fact-row"><span class="fk">Batas Selatan</span><span class="fv">Sumber Rejo</span></div>
+      <div class="fact-row"><span class="fk">Batas Timur</span><span class="fv">Kec. Langkapura</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="fasilitas">
+  <div class="section-head"><span class="idx mono">02</span><h2>Fasilitas Umum</h2></div>
+  <div class="facility-grid">
+    <div class="facility-card" onclick="openGallery('kantor-kelurahan')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="12" width="20" height="16" rx="1"/><path d="M6 12l10-8 10 8"/><path d="M13 28v-8h6v8"/></svg>
+      <h4>Kantor Kelurahan</h4>
+      <p>Pusat pelayanan administrasi warga</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('pasar-bkp')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l2-6h18l2 6"/><path d="M5 12v14h22V12"/><path d="M11 26v-8h10v8"/></svg>
+      <h4>Pasar BKP</h4>
+      <p>Pusat perdagangan warga sehari-hari</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('smp-26')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10l12-5 12 5-12 5z"/><path d="M8 13v7c0 2 4 4 8 4s8-2 8-4v-7"/></svg>
+      <h4>SMP N 26</h4>
+      <p>Sekolah menengah pertama negeri</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('smk-8')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10l12-5 12 5-12 5z"/><path d="M8 13v7c0 2 4 4 8 4s8-2 8-4v-7"/></svg>
+      <h4>SMK 8</h4>
+      <p>Sekolah menengah kejuruan negeri</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('pondok-hafidz')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 4l10 6v4H6v-4z"/><path d="M6 14v12h20V14"/><circle cx="16" cy="9" r="1.5"/></svg>
+      <h4>Pondok Hafidz</h4>
+      <p>Pondok tahfidz Al-Qur'an</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('tk-thumb-kids')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="6" width="16" height="22" rx="2"/><path d="M12 12h8M12 16h8M12 20h4"/></svg>
+      <h4>Tk Thumb Kids</h4>
+      <p>Taman kanak-kanak</p>
+    </div>
+    <div class="facility-card" style="opacity:.45; cursor:default;">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="8" width="20" height="18" rx="1"/><path d="M16 13v8"/><path d="M12 17h8"/></svg>
+      <h4>Puskesmas</h4>
+      <p>Menyusul — belum ada titik</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('kantor-pos')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10" width="22" height="16" rx="1"/><path d="M5 12l11 7 11-7"/></svg>
+      <h4>Kantor Pos</h4>
+      <p>Layanan pos &amp; pengiriman</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('univ-malahayati')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="10" width="20" height="16" rx="1"/><path d="M6 10l10-6 10 6"/><rect x="14" y="16" width="4" height="10"/></svg>
+      <h4>Universitas Malahayati</h4>
+      <p>Perguruan tinggi swasta</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('rs-bintang-amin')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="8" width="20" height="18" rx="1"/><path d="M16 13v8"/><path d="M12 17h8"/></svg>
+      <h4>RS Bintang Amin</h4>
+      <p>Rumah sakit umum</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('masjid-baitul-muttaqin')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 4l10 6v4H6v-4z"/><path d="M6 14v12h20V14"/><circle cx="16" cy="9" r="1.5"/></svg>
+      <h4>Masjid Baitul Muttaqin</h4>
+      <p>Tempat ibadah</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('masjid-al-falah')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 4l10 6v4H6v-4z"/><path d="M6 14v12h20V14"/><circle cx="16" cy="9" r="1.5"/></svg>
+      <h4>Masjid Al Falah</h4>
+      <p>Tempat ibadah</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('sd-al-anshor')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10l12-5 12 5-12 5z"/><path d="M8 13v7c0 2 4 4 8 4s8-2 8-4v-7"/></svg>
+      <h4>SD Islam Al Anshor</h4>
+      <p>Sekolah dasar</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('smait-darul-ilmi')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10l12-5 12 5-12 5z"/><path d="M8 13v7c0 2 4 4 8 4s8-2 8-4v-7"/></svg>
+      <h4>SMAIT Darul Ilmi</h4>
+      <p>Sekolah menengah atas Islam terpadu</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('yayasan-al-muttaqien')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="12" width="20" height="16" rx="1"/><path d="M6 12l10-8 10 8"/><path d="M13 28v-8h6v8"/></svg>
+      <h4>Yayasan Al Muttaqien</h4>
+      <p>Yayasan pendidikan &amp; sosial</p>
+    </div>
+    <div class="facility-card" onclick="openGallery('umkm-tempe')">
+      <svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 4c-6 8-10 12-10 18a10 10 0 0020 0c0-6-4-10-10-18z"/></svg>
+      <h4>UMKM Tempe</h4>
+      <p>Usaha rumahan pembuatan tempe</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="rt">
+  <div class="section-head"><span class="idx mono">03</span><h2>Wilayah RT</h2></div>
+  <p style="font-size:13px; color:#5c7a68; margin-bottom:20px; max-width:520px;">Lingkungan 1 (RT 001–008) belum ada titik hasil survei — Lingkungan 2 (RT 001–007) sudah sebagian.</p>
+
+  <div style="margin-bottom:10px; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent);">Lingkungan 1</div>
+  <div class="rt-grid" style="margin-bottom:28px;">
+    <div class="rt-chip">RT 001<span class="lk">—</span></div>
+    <div class="rt-chip">RT 002<span class="lk">—</span></div>
+    <div class="rt-chip">RT 003<span class="lk">—</span></div>
+    <div class="rt-chip">RT 004<span class="lk">—</span></div>
+    <div class="rt-chip">RT 005<span class="lk">—</span></div>
+    <div class="rt-chip">RT 006<span class="lk">—</span></div>
+    <div class="rt-chip">RT 007<span class="lk">—</span></div>
+    <div class="rt-chip">RT 008<span class="lk">—</span></div>
+  </div>
+
+  <div style="margin-bottom:10px; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent);">Lingkungan 2</div>
+  <div class="rt-grid">
+    <div class="rt-chip has-data">RT 001<span class="lk">titik ada</span></div>
+    <div class="rt-chip has-data">RT 002<span class="lk">titik ada</span></div>
+    <div class="rt-chip has-data">RT 003<span class="lk">titik ada</span></div>
+    <div class="rt-chip has-data">RT 004<span class="lk">titik ada</span></div>
+    <div class="rt-chip has-data">RT 005<span class="lk">titik ada</span></div>
+    <div class="rt-chip has-data">RT 006<span class="lk">titik ada</span></div>
+    <div class="rt-chip has-data">RT 007<span class="lk">titik ada</span></div>
+  </div>
+</section>
+
+<section class="section" id="galeri">
+  <div class="section-head"><span class="idx mono">04</span><h2>Galeri Foto</h2></div>
+  <div class="gallery-grid">
+    <div class="gallery-item"><img src="images/pasar-bkp.jpg" alt="Pasar BKP"><div class="cap">Pasar BKP</div></div>
+    <div class="gallery-item"><img src="images/kantor-kelurahan.jpg" alt="Kantor Kelurahan"><div class="cap">Kantor Kelurahan</div></div>
+    <div class="gallery-item"><img src="images/smp-26.jpg" alt="SMP N 26"><div class="cap">SMP N 26</div></div>
+    <div class="gallery-item"><img src="images/pondok-hafidz.jpg" alt="Pondok Hafidz"><div class="cap">Pondok Hafidz Al-Qur'an</div></div>
+    <div class="gallery-item"><img src="images/smk-8.jpg" alt="SMK 8"><div class="cap">SMK 8 Bandar Lampung</div></div>
+    <div class="gallery-item"><img src="images/umkm-tempe.jpg" alt="UMKM Tempe"><div class="cap">UMKM Tempe</div></div>
+  </div>
+</section>
+
+<div class="map-wrap" id="peta">
+  <div class="map-head">
+    <div class="section-head"><span class="idx mono">05</span><h2>Peta Interaktif</h2></div>
+    <p>Titik berikut diambil langsung dari survei lapangan tim KKN. Klik penanda untuk melihat nama lokasi dan koordinatnya. Titik yang belum tersurvei akan ditambahkan menyusul.</p>
+  </div>
+  <div id="map"></div>
+  <div class="map-legend">
+    <div class="legend-item"><span class="legend-dot" style="background:#d1453b;"></span>Titik RT</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#2f8f78;"></span>Fasilitas Umum</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#a8572e;"></span>UMKM</div>
+    <div class="legend-item"><span class="legend-dot" style="background:transparent;border:2px dashed #3f9142;"></span>Batas Kelurahan (resmi)</div>
+  </div>
+</div>
+
+<footer>
+  <div class="credit-title">Kredit Pengembang</div>
+  <div class="credit-body">Peta profil digital ini disusun oleh KKN Kelompok 116 "Kemiling Raya" — Berkarya, Berinovasi, Bersama — sebagai media informasi wilayah dan fasilitas Kelurahan Kemiling Raya.</div>
+  <div>© 2026 · Contoh awal, data akan terus diperbarui seiring survei lapangan</div>
+</footer>
+
+<div class="gmodal-overlay" id="gmodalOverlay" onclick="if(event.target===this)closeGallery()">
+  <div class="gmodal">
+    <button class="gmodal-close" onclick="closeGallery()" aria-label="Tutup">&times;</button>
+    <div class="gmodal-head">
+      <div class="eyebrow">Galeri Foto</div>
+      <h3 id="gmodalTitle">Nama Lokasi</h3>
+    </div>
+    <div class="gmodal-photos" id="gmodalPhotos"></div>
+    <div class="gmodal-route-wrap">
+      <a class="gmodal-route" id="gmodalRoute" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>
+        Petunjuk Rute ke Lokasi
+      </a>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+  const center = [-5.38838, 105.21277];
+  const map = L.map('map', { scrollWheelZoom:false }).setView(center, 15);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(map);
+
+  function markerIcon(color){
+    return L.divIcon({
+      className: '',
+      html: `<div style="width:16px;height:16px;border-radius:50%;background:${color};border:2px solid #ffffff;box-shadow:0 0 0 2px rgba(15,43,30,0.5);"></div>`,
+      iconSize:[16,16], iconAnchor:[8,8]
+    });
+  }
+
+  // Data asli hasil survei lapangan tim KKN — silakan tambah/ubah sesuai data terbaru
+  const points = [
+    { id:"pasar-bkp", nama:"Pasar BKP", lat:-5.388768, lng:105.210171, tipe:"fasilitas", photos:["images/pasar-bkp.jpg"] },
+    { id:"kantor-kelurahan", nama:"Kantor Kelurahan Kemiling Raya", lat:-5.389957, lng:105.215907, tipe:"fasilitas", photos:["images/kantor-kelurahan.jpg"] },
+    { id:"tk-thumb-kids", nama:"Tk Thumb Kids", lat:-5.389251, lng:105.216789, tipe:"fasilitas", photos:["images/tk-thumb-kids.jpg"] },
+    { id:"smp-26", nama:"SMP N 26 Bandar Lampung", lat:-5.389027, lng:105.218415, tipe:"fasilitas", photos:["images/smp-26.jpg"] },
+    { id:"pondok-hafidz", nama:"Pondok Hafidz Al-Qur'an", lat:-5.388504, lng:105.218336, tipe:"fasilitas", photos:["images/pondok-hafidz.jpg"] },
+    { id:"smk-8", nama:"SMK 8 Bandar Lampung", lat:-5.386780, lng:105.206559, tipe:"fasilitas", photos:["images/smk-8.jpg"] },
+    { id:"univ-malahayati", nama:"Universitas Malahayati", lat:-5.381286, lng:105.218685, tipe:"fasilitas", photos:["images/universitas-malahayati.jpg"] },
+    { id:"rs-bintang-amin", nama:"Rumah Sakit Bintang Amin", lat:-5.378789, lng:105.219629, tipe:"fasilitas", photos:["images/rs-bintang-amin.jpg"] },
+    { id:"masjid-baitul-muttaqin", nama:"Masjid Baitul Muttaqin", lat:-5.390465, lng:105.213824, tipe:"fasilitas", photos:["images/masjid-baitul-muttaqin.jpg"] },
+    { id:"masjid-al-falah", nama:"Masjid Al Falah", lat:-5.387465, lng:105.211430, tipe:"fasilitas", photos:["images/masjid-al-falah.jpg"] },
+    { id:"sd-al-anshor", nama:"SD Islam Al Anshor", lat:-5.382804, lng:105.208923, tipe:"fasilitas", photos:["images/sd-islam-al-anshor.jpg"] },
+    { id:"smait-darul-ilmi", nama:"SMAIT Darul Ilmi", lat:-5.385788, lng:105.209884, tipe:"fasilitas", photos:["images/smait-darul-ilmi.jpg"] },
+    { id:"yayasan-al-muttaqien", nama:"Yayasan Al Muttaqien Bandar Lampung", lat:-5.388514, lng:105.212179, tipe:"fasilitas", photos:["images/yayasan-al-muttaqien.jpg"] },
+    { id:"kantor-pos", nama:"Kantor Pos", lat:-5.389714, lng:105.209819, tipe:"fasilitas", photos:["images/kantor-pos.jpg"] },
+    { id:"umkm-tempe", nama:"UMKM Pembuatan Tempe", lat:-5.387749, lng:105.212289, tipe:"umkm", photos:["images/umkm-tempe.jpg"] },
+    { id:"rt-1-lk2", nama:"RT 1 (Lingkungan 2)", lat:-5.389550, lng:105.209793, tipe:"rt" },
+    { id:"rt-2-lk2", nama:"RT 2 (Lingkungan 2)", lat:-5.387490, lng:105.209740, tipe:"rt" },
+    { id:"rt-3-lk2", nama:"RT 3 (Lingkungan 2)", lat:-5.388596, lng:105.211260, tipe:"rt" },
+    { id:"rt-4-lk2", nama:"RT 4 (Lingkungan 2)", lat:-5.387163, lng:105.211041, tipe:"rt" },
+    { id:"rt-5-lk2", nama:"RT 5 (Lingkungan 2)", lat:-5.386531, lng:105.213931, tipe:"rt" },
+    { id:"rt-6-lk2", nama:"RT 6 (Lingkungan 2)", lat:-5.388126, lng:105.213530, tipe:"rt" },
+    { id:"rt-7-lk2", nama:"RT 7 (Lingkungan 2)", lat:-5.384918, lng:105.207765, tipe:"rt" },
+  ];
+
+  const colors = { rt:"#d1453b", fasilitas:"#2f8f78", umkm:"#a8572e" };
+  const pointsById = {};
+  points.forEach(p => pointsById[p.id] = p);
+
+  // ---------- Modal Galeri ----------
+  function openGallery(id){
+    const p = pointsById[id];
+    if(!p) return;
+    document.getElementById('gmodalTitle').textContent = p.nama;
+    document.getElementById('gmodalRoute').href = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+
+    const photosWrap = document.getElementById('gmodalPhotos');
+    photosWrap.innerHTML = '';
+    photosWrap.className = 'gmodal-photos' + ((p.photos && p.photos.length > 1) ? ' multi' : '');
+    const photos = (p.photos && p.photos.length) ? p.photos : [null];
+    photos.forEach(src => {
+      const cell = document.createElement('div');
+      cell.className = 'gmodal-photo';
+      if(src){
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = p.nama;
+        img.onerror = function(){
+          cell.innerHTML = `<div class="ph-fallback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-6-5-4 4-2-2-6 5"/></svg>Foto belum tersedia</div>`;
+        };
+        cell.appendChild(img);
+      }
+      photosWrap.appendChild(cell);
+    });
+
+    document.getElementById('gmodalOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeGallery(){
+    document.getElementById('gmodalOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeGallery(); });
+
+  points.forEach(p => {
+    const marker = L.marker([p.lat, p.lng], { icon: markerIcon(colors[p.tipe]) }).addTo(map);
+    if(p.tipe === 'fasilitas' || p.tipe === 'umkm'){
+      // Klik langsung buka galeri foto + tombol rute, tanpa popup perantara
+      marker.on('click', () => openGallery(p.id));
+      marker.bindTooltip(p.nama, { direction:'top', offset:[0,-10] });
+    } else {
+      marker.bindPopup(`<div class="popup-title">${p.nama}</div><div class="popup-sub mono">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div><a class="popup-route" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>Petunjuk Rute</a>`);
+    }
+  });
+
+  // Batas administrasi resmi Kelurahan Kemiling Raya
+  // Sumber: Portal batas administrasi Indonesia (kode wilayah 18.71.13.1009)
+  const batasKemilingRaya = {"type": "MultiPolygon", "coordinates": [[[[105.220904957, -5.37767629999996, 0], [105.220914224, -5.37773846799996, 0], [105.220926488, -5.37782071699996, 0], [105.220966623, -5.37808992799995, 0], [105.220979974, -5.37813071799997, 0], [105.221012421, -5.37822984599995, 0], [105.221059542, -5.37837380299993, 0], [105.221110767, -5.37853029799993, 0], [105.221183454, -5.37867242599998, 0], [105.221219934, -5.37874375499996, 0], [105.221336448, -5.37892345799997, 0], [105.221339752, -5.37892855099994, 0], [105.221509237, -5.37918995799993, 0], [105.221560136, -5.37926845899995, 0], [105.221562272, -5.37927289899994, 0], [105.221675986, -5.37950913099996, 0], [105.22172587, -5.37965268899995, 0], [105.221734691, -5.37970767999997, 0], [105.221704029, -5.38005017399996, 0], [105.221612802, -5.38035972499995, 0], [105.221547743, -5.38053879999995, 0], [105.221400757, -5.38094338299993, 0], [105.221290429, -5.38126694999994, 0], [105.221271051, -5.38138351799995, 0], [105.221268355, -5.38153893099997, 0], [105.221315613, -5.38198399699996, 0], [105.221419673, -5.38228526599994, 0], [105.221485246, -5.38247510899993, 0], [105.221513005, -5.38254289199995, 0], [105.221604224, -5.38276563799997, 0], [105.221712699, -5.38302817199997, 0], [105.221720922, -5.38306009399997, 0], [105.221728686, -5.38309023399995, 0], [105.221772209, -5.38325920899996, 0], [105.221840052, -5.38372521099996, 0], [105.221846543, -5.38376979699996, 0], [105.221849453, -5.38378977599996, 0], [105.221928096, -5.38415166099998, 0], [105.221928111, -5.38419592499997, 0], [105.221918329, -5.38431152299995, 0], [105.221864386, -5.38459191199996, 0], [105.221723784, -5.38506820399994, 0], [105.22147288, -5.38565293299996, 0], [105.221371044, -5.38584732899994, 0], [105.221308996, -5.38597441599995, 0], [105.22111903, -5.38639219599997, 0], [105.220934232, -5.38658712599994, 0], [105.220815259, -5.38675963699995, 0], [105.220636799, -5.38702137799993, 0], [105.220458338, -5.38741398899998, 0], [105.220309623, -5.38785418799995, 0], [105.220230145, -5.38845944999997, 0], [105.22010901, -5.38895596299994, 0], [105.220028941, -5.38924649799998, 0], [105.219977758, -5.38943221699998, 0], [105.219730218, -5.38982745499993, 0], [105.219406867, -5.39024804899998, 0], [105.219103689, -5.39054705299998, 0], [105.218653844, -5.39062827099997, 0], [105.218274758, -5.39068413299998, 0], [105.217435728, -5.39084654599998, 0], [105.21646525, -5.39094314599993, 0], [105.216300418, -5.39097717399994, 0], [105.21604137, -5.39119164099998, 0], [105.215999728, -5.39144148399993, 0], [105.21597839, -5.39152769399993, 0], [105.215539859, -5.39138754999993, 0], [105.215436352, -5.39133758099996, 0], [105.215272168, -5.39129118199997, 0], [105.215175801, -5.39127333599993, 0], [105.215043741, -5.39125548999993, 0], [105.214940234, -5.39156244099996, 0], [105.21482959, -5.39189794399994, 0], [105.214765344, -5.39206926599996, 0], [105.21466509, -5.39225259599993, 0], [105.21444712, -5.39218898899998, 0], [105.214118194, -5.39209300399995, 0], [105.213841141, -5.39200670499997, 0], [105.213721539, -5.39196944699995, 0], [105.213272865, -5.39183939799995, 0], [105.212773884, -5.39162152999995, 0], [105.212056041, -5.39112387099993, 0], [105.211542291, -5.39074034599997, 0], [105.211489643, -5.39070104399997, 0], [105.211464618, -5.39068236199995, 0], [105.210997568, -5.39032102299996, 0], [105.210558517, -5.39011014499994, 0], [105.21045936, -5.39006251899997, 0], [105.210456313, -5.39006105599998, 0], [105.210195851, -5.38999590499998, 0], [105.2100815, -5.38996729999997, 0], [105.20941628, -5.38991925499994, 0], [105.209217689, -5.38990223199994, 0], [105.208706606, -5.38985842199997, 0], [105.20826264, -5.38979461399992, 0], [105.208210959, -5.38977812099995, 0], [105.208001585, -5.38971130299996, 0], [105.207867168, -5.38966840699993, 0], [105.207616242, -5.38958832999998, 0], [105.207614225, -5.38958692799997, 0], [105.207578443, -5.38958079299994, 0], [105.20749013, -5.38954962399993, 0], [105.207175855, -5.38932373799997, 0], [105.207033273, -5.38922125799996, 0], [105.206850187, -5.38909848299994, 0], [105.206864262, -5.38906568999994, 0], [105.206864996, -5.38906351599996, 0], [105.206936093, -5.38885295899996, 0], [105.206989891, -5.38845031999995, 0], [105.207067226, -5.38803239299995, 0], [105.207059437, -5.38778475199996, 0], [105.207020388, -5.38749832799994, 0], [105.206965179, -5.38740169699997, 0], [105.206896609, -5.38728168199998, 0], [105.206587431, -5.38689464199996, 0], [105.206425093, -5.38656966599996, 0], [105.206332127, -5.38632969099996, 0], [105.206239067, -5.38581533999997, 0], [105.20616195, -5.38560631599995, 0], [105.20606127, -5.38534322799995, 0], [105.205891271, -5.38514207499998, 0], [105.205612949, -5.38486336899996, 0], [105.205504579, -5.38463907999994, 0], [105.205458267, -5.38439145099994, 0], [105.205458239, -5.38430843199995, 0], [105.205458176, -5.38412048999993, 0], [105.205481232, -5.38394660999995, 0], [105.205558248, -5.38385371699997, 0], [105.205581318, -5.38372204799992, 0], [105.205635581, -5.38342795299997, 0], [105.205627819, -5.38325770099993, 0], [105.205534864, -5.38304868299997, 0], [105.205457767, -5.38290156899996, 0], [105.205418729, -5.38264629999998, 0], [105.205457567, -5.38230557699995, 0], [105.205433897, -5.38192627899997, 0], [105.205418336, -5.38147381199997, 0], [105.205395097, -5.38110235499994, 0], [105.205394964, -5.38070589699993, 0], [105.205394933, -5.38061470499997, 0], [105.205399291, -5.38054864799994, 0], [105.205402599, -5.38049851899996, 0], [105.205417991, -5.38044444299993, 0], [105.205663588, -5.38024080599996, 0], [105.20585097, -5.38005937199995, 0], [105.205981841, -5.37988983499997, 0], [105.206095823, -5.37964520099996, 0], [105.206129024, -5.37917151699997, 0], [105.206129697, -5.37916866199993, 0], [105.206228964, -5.37874796399996, 0], [105.206423438, -5.37836338799997, 0], [105.206605558, -5.37821074299995, 0], [105.206707972, -5.37813206699997, 0], [105.206812086, -5.37805208399993, 0], [105.206983406, -5.37779062599998, 0], [105.207052725, -5.37763956299995, 0], [105.207083166, -5.37757855099994, 0], [105.207085327, -5.37753497699993, 0], [105.207078586, -5.37746771599996, 0], [105.207200591, -5.37724901599995, 0], [105.20730073, -5.37706950699993, 0], [105.207433386, -5.37683171299994, 0], [105.207490189, -5.37672989099997, 0], [105.207516969, -5.37673593799997, 0], [105.207565928, -5.37675552699994, 0], [105.207623048, -5.37679308699995, 0], [105.207680181, -5.37685842199994, 0], [105.207720996, -5.37693029799993, 0], [105.207967714, -5.37727985699996, 0], [105.208051229, -5.37742086599997, 0], [105.208087774, -5.37750443299996, 0], [105.208098256, -5.37764546799997, 0], [105.208166027, -5.37810207399997, 0], [105.2082154, -5.37818769799998, 0], [105.208314125, -5.37830295099997, 0], [105.208495083, -5.37840829399994, 0], [105.208727634, -5.37845961799997, 0], [105.208953309, -5.37841622499997, 0], [105.209284623, -5.37836798499995, 0], [105.209563142, -5.37838714099996, 0], [105.209889749, -5.37860841199995, 0], [105.209438486, -5.38247684499993, 0], [105.209381379, -5.38324779099997, 0], [105.209309995, -5.38390452199997, 0], [105.21083761, -5.38419481599993, 0], [105.211075556, -5.38416626299994, 0], [105.211208805, -5.38417578099995, 0], [105.211313502, -5.38418529699993, 0], [105.211418198, -5.38418529699993, 0], [105.211522894, -5.38419481599993, 0], [105.211779875, -5.38414722599993, 0], [105.21216059, -5.38413770899996, 0], [105.212503233, -5.38414722699997, 0], [105.212988642, -5.38410915599997, 0], [105.213255141, -5.38403301299996, 0], [105.213531158, -5.38398542399995, 0], [105.213807177, -5.38405204899993, 0], [105.214026086, -5.38404253099998, 0], [105.214387763, -5.38410915499998, 0], [105.21464594, -5.38428607099996, 0], [105.214682499, -5.38432098499993, 0], [105.214715728, -5.38434924699993, 0], [105.214748949, -5.38435089899997, 0], [105.214772201, -5.38433592199993, 0], [105.214825317, -5.38422945599996, 0], [105.215188671, -5.38370331099998, 0], [105.215201928, -5.38364746399998, 0], [105.215185973, -5.38358364999993, 0], [105.21508493, -5.38330352499997, 0], [105.215076944, -5.38324502699993, 0], [105.215071599, -5.38314398099993, 0], [105.215098097, -5.38298442299993, 0], [105.215063448, -5.38269623699995, 0], [105.215055422, -5.38252871399993, 0], [105.215081919, -5.38236383599997, 0], [105.21512375, -5.38225364799996, 0], [105.215194259, -5.38192790499994, 0], [105.215235956, -5.38173527999993, 0], [105.215329165, -5.38174984299997, 0], [105.215458912, -5.38176683399996, 0], [105.215512056, -5.38176042699996, 0], [105.215537581, -5.38174338399995, 0], [105.215556718, -5.38171569099995, 0], [105.215577951, -5.38164967199998, 0], [105.215586456, -5.38163476599993, 0], [105.215726822, -5.38165813799998, 0], [105.215788503, -5.38166663299995, 0], [105.215822523, -5.38166662199995, 0], [105.215841662, -5.38164319399993, 0], [105.21588229, -5.38133645399995, 0], [105.215938024, -5.38097606399998, 0], [105.215950493, -5.38090691999997, 0], [105.215950491, -5.38090264699997, 0], [105.215860751, -5.38088341999998, 0], [105.215771005, -5.38085777799995, 0], [105.215758176, -5.38084280599998, 0], [105.215773002, -5.38077075999996, 0], [105.215798702, -5.38059733599994, 0], [105.215805663, -5.38055026599994, 0], [105.215846908, -5.38027139699994, 0], [105.215889968, -5.37998026599996, 0], [105.215876782, -5.37972613799997, 0], [105.215872265, -5.37963906199997, 0], [105.215886236, -5.37939283099996, 0], [105.215903102, -5.37912792799995, 0], [105.21597043, -5.37901454599995, 0], [105.216067472, -5.37885112499993, 0], [105.216259667, -5.37857428199993, 0], [105.21661068, -5.37826570699997, 0], [105.216710027, -5.37817837099993, 0], [105.216764012, -5.37812951899997, 0], [105.216822483, -5.37804516099993, 0], [105.216905275, -5.37792573899998, 0], [105.217116922, -5.37756518099997, 0], [105.217179995, -5.37745104299995, 0], [105.217316348, -5.37720429099994, 0], [105.217389805, -5.37707137099994, 0], [105.217467589, -5.37692344199996, 0], [105.217670723, -5.37704583899995, 0], [105.217964824, -5.37719431699998, 0], [105.218343158, -5.37718860699994, 0], [105.218571406, -5.37691442499994, 0], [105.21860214, -5.37667846699998, 0], [105.218602417, -5.37667632899996, 0], [105.218613779, -5.37658910899995, 0], [105.21862902, -5.37651724899996, 0], [105.218675189, -5.37642854699993, 0], [105.218756023, -5.37636682399994, 0], [105.218960057, -5.37628577699996, 0], [105.219025494, -5.37624333999997, 0], [105.219056274, -5.37618548999995, 0], [105.219204403, -5.37616680299993, 0], [105.219518297, -5.37622952499993, 0], [105.219785608, -5.37626742499998, 0], [105.219993256, -5.37634531299994, 0], [105.220254993, -5.37636513699994, 0], [105.220248472, -5.37645433699993, 0], [105.220243785, -5.37651848699994, 0], [105.220246049, -5.37654103799997, 0], [105.220329408, -5.37659005699993, 0], [105.220442156, -5.37665635599996, 0], [105.220460183, -5.37668565999996, 0], [105.220466945, -5.37671497799994, 0], [105.220437676, -5.37685301899995, 0], [105.2203655, -5.37706379899993, 0], [105.220336601, -5.37714821399993, 0], [105.220336394, -5.37714880199997, 0], [105.220361189, -5.37720291699998, 0], [105.220388843, -5.37722244699995, 0], [105.22039948, -5.37722996099995, 0], [105.220480583, -5.37729307599994, 0], [105.220523241, -5.37734235499994, 0], [105.220617457, -5.37745116899993, 0], [105.220687684, -5.37753227999997, 0], [105.220690067, -5.37753443399993, 0], [105.220739647, -5.37757923899994, 0], [105.220787094, -5.37762211999996, 0], [105.220904957, -5.37767629999996, 0]]]]};
+
+  const batasLayer = L.geoJSON(batasKemilingRaya, {
+    style: {
+      color: "#3f9142",
+      weight: 2.5,
+      opacity: 0.9,
+      fill: true,
+      fillColor: "#3f9142",
+      fillOpacity: 0.06,
+      dashArray: "6 4"
+    }
+  }).addTo(map);
+
+  // Sesuaikan zoom peta agar seluruh batas wilayah terlihat
+  map.fitBounds(batasLayer.getBounds(), { padding: [20, 20] });
+</script>
+
+</body>
+</html>
